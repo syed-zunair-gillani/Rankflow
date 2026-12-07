@@ -480,6 +480,7 @@
 .rf-notice.info { background: #F3F5FF; color: #4A5A8A; border: 1px solid #E1E6FA; }
 .rf-notice.warn { background: #FFF9EE; color: #8A5A00; border: 1px solid #F6E7BF; }
 .rf-notice.demo { background: #F7F4FF; color: #5A4A8A; border: 1px solid #E6DFFB; }
+.rf-notice.success { background: #ECF8F2; color: #1A7A50; border: 1px solid #CFEBDD; }
 
 /* Schema / content blocks */
 .rf-schema-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -493,8 +494,11 @@
 }
 .rf-schema-icon i, .rf-schema-icon svg { width: 20px; height: 20px; }
 .rf-schema-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-.rf-schema-desc { font-size: 12px; color: var(--rf-muted); line-height: 1.6; margin-bottom: 16px; min-height: 38px; }
-.rf-schema-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rf-schema-desc { font-size: 12px; color: var(--rf-muted); line-height: 1.6; margin-bottom: 10px; min-height: 38px; }
+.rf-schema-meta { font-size: 11px; font-weight: 700; color: #7A7F92; margin-bottom: 16px; text-transform: uppercase; letter-spacing: .03em; }
+.rf-schema-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.rf-schema-card { display: flex; flex-direction: column; }
+.rf-inline-form { margin: 0; }
 
 /* Pricing */
 .rf-pricing-hero {
