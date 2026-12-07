@@ -1,0 +1,34 @@
+﻿<?php
+/**
+ * Plugin Name: RankFlow – AI SEO Optimizer
+ * Plugin URI: https://rankflow.ai
+ * Description: Smarter SEO. Better Rankings. Powered by AI. A premium AI-powered SEO plugin for WordPress.
+ * Version: 1.0.0
+ * Author: RankFlow
+ * Author URI: https://rankflow.ai
+ * License: GPL-2.0+
+ * Text Domain: rankflow
+ * Requires at least: 6.0
+ * Requires PHP: 8.1
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+define('RANKFLOW_VERSION', '1.0.0');
+define('RANKFLOW_PLUGIN_FILE', __FILE__);
+define('RANKFLOW_PLUGIN_DIR', plugin_dir_path(__FILE__));
+define('RANKFLOW_PLUGIN_URL', plugin_dir_url(__FILE__));
+
+require_once RANKFLOW_PLUGIN_DIR . 'includes/class-admin.php';
+require_once RANKFLOW_PLUGIN_DIR . 'includes/class-assets.php';
+
+function rankflow_init() {
+    $admin = new RankFlow_Admin();
+    $admin->init();
+
+    $assets = new RankFlow_Assets();
+    $assets->init();
+}
+add_action('plugins_loaded', 'rankflow_init');
