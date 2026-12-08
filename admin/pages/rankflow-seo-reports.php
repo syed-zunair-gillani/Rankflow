@@ -1,7 +1,13 @@
-﻿<?php if (!defined('ABSPATH')) { exit; } ?>
+﻿<?php if (!defined('ABSPATH')) { exit; }
+$rf_settings = get_option('rankflow_settings', []);
+if (!is_array($rf_settings)) { $rf_settings = []; }
+$rf_gsc_connected = !empty($rf_settings['gsc_connected']) && $rf_settings['gsc_connected'] === '1' && !empty($rf_settings['gsc_property']);
+$rf_server_url = !empty($rf_settings['server_url']) ? (string) $rf_settings['server_url'] : '';
+$rf_has_live_gsc_data = false;
+?>
 <div class="rf-page-header">
     <div>
-        <h1 class="rf-page-title">SEO Reports <span class="rf-badge-demo"><i data-lucide="flask-conical"></i> Demo data</span></h1>
+        <h1 class="rf-page-title">SEO Reports <span class="rf-badge-demo"><i data-lucide="<?php echo $rf_has_live_gsc_data ? 'badge-check' : 'flask-conical'; ?>"></i> <?php echo esc_html($rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 'GSC connected (demo metrics)' : 'Demo data')); ?></span></h1>
         <p class="rf-page-sub">Track SEO progress, performance trends, and export reports for stakeholders.</p>
     </div>
     <div class="rf-page-actions">
@@ -37,7 +43,7 @@
 
     <div class="rf-card rf-card-pad">
         <div class="rf-card-header">
-            <div><h3 class="rf-card-title">Top Keyword Performance</h3><p class="rf-card-sub">Best movers this period (demo).</p></div>
+            <div><h3 class="rf-card-title">Top Keyword Performance</h3><p class="rf-card-sub">Best movers this period (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>).</p></div>
         </div>
         <div class="rf-table-wrap">
             <table class="rf-table">
@@ -50,9 +56,10 @@
                 </tbody>
             </table>
         </div>
-        <div class="rf-notice info" style="margin-top:18px;">
-            <i data-lucide="info"></i>
-            <div>Connect Google Search Console to replace demo metrics with live search performance data.</div>
+        <div class="rf-notice <?php echo $rf_gsc_connected ? 'success' : 'info'; ?>" style="margin-top:18px;">
+            <i data-lucide="<?php echo $rf_gsc_connected ? 'check-circle-2' : 'info'; ?>"></i>
+            <div><?php if ($rf_gsc_connected) : ?>Google Search Console is connected for <strong><?php echo esc_html((string) ($rf_settings['gsc_property'] ?? '')); ?></strong>.<?php echo $rf_server_url ? ' Live metrics will load after the RankFlow server sync endpoint is enabled.' : ' Add the RankFlow server URL in Settings to fetch live GSC metrics.'; ?><?php else : ?>Connect Google Search Console to replace demo metrics with live search performance data.<?php endif; ?></div>
         </div>
     </div>
 </div>
+

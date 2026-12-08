@@ -643,6 +643,8 @@
 .rf-field-hint { margin-top: 8px; font-size: 12px; color: var(--rf-muted); line-height: 1.6; }
 .rf-field-hint code { background: #F5F5F8; border: 1px solid #E8E7F0; border-radius: 6px; padding: 1px 6px; font-size: 11px; }
 .rf-code-textarea { font-family: Consolas, Monaco, monospace; font-size: 12px; line-height: 1.7; }
+.rf-check-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--rf-text); font-weight: 600; cursor: pointer; }
+.rf-check-inline input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--rf-purple); }
 
 /* WP admin tweaks */
 body.rankflow-admin-page #wpcontent,

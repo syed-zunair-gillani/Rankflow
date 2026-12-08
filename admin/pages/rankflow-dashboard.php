@@ -1,18 +1,26 @@
-﻿<?php
+<?php
 if (!defined('ABSPATH')) {
     exit;
 }
+$rf_settings = get_option('rankflow_settings', []);
+if (!is_array($rf_settings)) { $rf_settings = []; }
+$rf_gsc_connected = !empty($rf_settings['gsc_connected']) && $rf_settings['gsc_connected'] === '1' && !empty($rf_settings['gsc_property']);
+$rf_gsc_property = $rf_gsc_connected ? (string) $rf_settings['gsc_property'] : '';
+$rf_gsc_last_sync = !empty($rf_settings['gsc_last_sync']) ? (string) $rf_settings['gsc_last_sync'] : '';
+$rf_server_url = !empty($rf_settings['server_url']) ? (string) $rf_settings['server_url'] : '';
+$rf_has_live_gsc_data = false; // becomes true when server sync stores metrics
+$rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 'GSC connected (demo metrics)' : 'Demo data');
 ?>
 <div class="rf-page-header">
     <div>
-        <h1 class="rf-page-title">Dashboard <span class="rf-badge-demo"><i data-lucide="flask-conical"></i> Demo data</span></h1>
-        <p class="rf-page-sub">Welcome back. Here’s your SEO performance overview for <strong><?php echo esc_html(get_bloginfo('name')); ?></strong>.</p>
+        <h1 class="rf-page-title">Dashboard <span class="rf-badge-demo"><i data-lucide="<?php echo $rf_has_live_gsc_data ? 'badge-check' : 'flask-conical'; ?>"></i> <?php echo esc_html($rf_data_label); ?></span></h1>
+        <p class="rf-page-sub">Welcome back. Here's your SEO performance overview for <strong><?php echo esc_html(get_bloginfo('name')); ?></strong>.</p>
     </div>
     <div class="rf-page-actions">
-        <span class="rf-text-muted" style="font-size:12px;font-weight:600;">Last scan: Apr 10, 2026</span>
-        <button class="rf-btn rf-btn-secondary" type="button" data-demo-action="Scan will be available when the RankFlow server is connected.">
-            <i data-lucide="refresh-cw"></i><span>Run Scan</span>
-        </button>
+        <span class="rf-text-muted" style="font-size:12px;font-weight:600;"><?php echo $rf_gsc_connected ? ('GSC: ' . esc_html(wp_parse_url($rf_gsc_property, PHP_URL_HOST) ?: $rf_gsc_property)) : 'GSC: Not connected'; ?></span>
+        <a class="rf-btn rf-btn-secondary" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
+            <i data-lucide="<?php echo $rf_gsc_connected ? 'refresh-cw' : 'plug'; ?>"></i><span><?php echo $rf_gsc_connected ? 'GSC Settings' : 'Connect GSC'; ?></span>
+        </a>
         <a class="rf-btn rf-btn-primary" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-content-optimizer')); ?>">
             <i data-lucide="sparkles"></i><span>Optimize Content</span>
         </a>
@@ -76,7 +84,7 @@ if (!defined('ABSPATH')) {
         </div>
         <div class="rf-metric-label">Total Clicks</div>
         <div class="rf-metric-value">12,840</div>
-        <div class="rf-metric-meta">Last 28 days (demo)</div>
+        <div class="rf-metric-meta">Last 28 days (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>)</div>
     </div>
     <div class="rf-card rf-metric-card">
         <div class="rf-metric-top">
@@ -85,7 +93,7 @@ if (!defined('ABSPATH')) {
         </div>
         <div class="rf-metric-label">Impressions</div>
         <div class="rf-metric-value">284.5K</div>
-        <div class="rf-metric-meta">Last 28 days (demo)</div>
+        <div class="rf-metric-meta">Last 28 days (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>)</div>
     </div>
     <div class="rf-card rf-metric-card">
         <div class="rf-metric-top">
@@ -111,7 +119,7 @@ if (!defined('ABSPATH')) {
     <div class="rf-card-header">
         <div>
             <h3 class="rf-card-title">SEO Performance</h3>
-            <p class="rf-card-sub">Impressions and clicks over time. <span style="color:#8A6A00;font-weight:600;">Connect Google Search Console for live data.</span></p>
+            <p class="rf-card-sub">Impressions and clicks over time. <span style="color:<?php echo $rf_gsc_connected ? '#1F7A45' : '#8A6A00'; ?>;font-weight:600;"><?php echo esc_html($rf_gsc_connected ? ('Google Search Console connected' . ($rf_gsc_last_sync ? ' (last sync requested ' . mysql2date('M j, Y H:i', $rf_gsc_last_sync) . ')' : '') . '. Live metrics will appear after server sync.') : 'Connect Google Search Console for live data.'); ?></span></p>
         </div>
         <div class="rf-flex rf-items-center" style="gap:16px; flex-wrap:wrap;">
             <div class="rf-chart-legend">
@@ -129,14 +137,13 @@ if (!defined('ABSPATH')) {
         <canvas id="rf-performance-chart"></canvas>
     </div>
 </div>
-
 <!-- Top Keywords + AI Insights -->
 <div class="rf-split rf-mt-24">
     <div class="rf-card rf-card-pad">
         <div class="rf-card-header">
             <div>
                 <h3 class="rf-card-title">Top Keywords</h3>
-                <p class="rf-card-sub">Your best-performing keywords (demo data).</p>
+                <p class="rf-card-sub">Your best-performing keywords (<?php echo $rf_has_live_gsc_data ? 'Google Search Console' : 'demo data'; ?>).</p>
             </div>
             <a class="rf-btn rf-btn-secondary rf-btn-sm" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-keyword-research')); ?>">View all</a>
         </div>
