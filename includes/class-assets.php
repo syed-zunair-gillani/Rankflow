@@ -62,7 +62,7 @@ class RankFlow_Assets {
         $settings = get_option('rankflow_settings', []);
         $metrics = get_option('rankflow_gsc_metrics', []);
         $gsc = null;
-        if (is_array($settings) && !empty($settings['gsc_connected']) && $settings['gsc_connected'] === '1' && is_array($metrics) && !empty($metrics['clicks'])) {
+        if (is_array($settings) && !empty($settings['gsc_connected']) && $settings['gsc_connected'] === '1' && is_array($metrics) && array_key_exists('clicks', $metrics)) {
             $gsc = [
                 'connected' => true,
                 'property' => $settings['gsc_property'] ?? '',
@@ -80,6 +80,28 @@ class RankFlow_Assets {
                 }, is_array($metrics['trend'] ?? null) ? $metrics['trend'] : [])),
             ];
         }
+        $ga_metrics = get_option('rankflow_ga_metrics', []);
+        $ga = null;
+        if (is_array($settings) && !empty($settings['ga_connected']) && $settings['ga_connected'] === '1' && is_array($ga_metrics) && array_key_exists('sessions', $ga_metrics)) {
+            $ga = [
+                'connected' => true,
+                'property' => $settings['ga_property'] ?? '',
+                'propertyName' => $settings['ga_property_name'] ?? '',
+                'lastSync' => $settings['ga_last_sync'] ?? '',
+                'activeUsers' => (int) ($ga_metrics['active_users'] ?? 0),
+                'sessions' => (int) ($ga_metrics['sessions'] ?? 0),
+                'pageViews' => (int) ($ga_metrics['page_views'] ?? 0),
+                'engagementRate' => (float) ($ga_metrics['engagement_rate'] ?? 0),
+                'trend' => array_values(array_map(function($p){
+                    return [
+                        'date' => $p['date'] ?? '',
+                        'activeUsers' => (int) ($p['active_users'] ?? 0),
+                        'sessions' => (int) ($p['sessions'] ?? 0),
+                        'pageViews' => (int) ($p['page_views'] ?? 0),
+                    ];
+                }, is_array($ga_metrics['trend'] ?? null) ? $ga_metrics['trend'] : [])),
+            ];
+        }
         wp_localize_script('rankflow-admin', 'rankflowData', [
             'version' => RANKFLOW_VERSION,
             'siteName' => get_bloginfo('name'),
@@ -87,6 +109,7 @@ class RankFlow_Assets {
             'adminUrl' => admin_url(),
             'isDemo' => !($gsc && !empty($gsc['connected'])),
             'gsc' => $gsc,
+            'ga' => $ga,
         ]);
     }
 }

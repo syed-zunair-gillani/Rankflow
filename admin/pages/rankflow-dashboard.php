@@ -10,7 +10,7 @@ $rf_gsc_connected = !empty($rf_settings['gsc_connected']) && $rf_settings['gsc_c
 $rf_gsc_property = $rf_gsc_connected ? (string) $rf_settings['gsc_property'] : '';
 $rf_gsc_last_sync = !empty($rf_settings['gsc_last_sync']) ? (string) $rf_settings['gsc_last_sync'] : '';
 $rf_server_url = !empty($rf_settings['server_url']) ? (string) $rf_settings['server_url'] : '';
-$rf_has_live_gsc_data = $rf_gsc_connected && !empty($rf_metrics['clicks']);
+$rf_has_live_gsc_data = $rf_gsc_connected && array_key_exists('clicks', $rf_metrics);
 $rf_data_label = $rf_has_live_gsc_data ? 'GSC data (synced)' : ($rf_gsc_connected ? 'GSC connected (not synced)' : 'Demo data');
 $rf_clicks = $rf_has_live_gsc_data ? (int) $rf_metrics['clicks'] : 12840;
 $rf_impressions = $rf_has_live_gsc_data ? (int) $rf_metrics['impressions'] : 284500;
@@ -23,6 +23,17 @@ $rf_top_queries = ($rf_has_live_gsc_data && !empty($rf_metrics['top_queries']) &
     ['query' => 'meta description generator', 'clicks' => 540, 'impressions' => 12600, 'position' => 11.0, 'ctr' => 4.3],
     ['query' => 'internal linking seo', 'clicks' => 410, 'impressions' => 9800, 'position' => 15.0, 'ctr' => 4.2],
 ];
+$rf_ga_metrics = get_option('rankflow_ga_metrics', []);
+if (!is_array($rf_ga_metrics)) { $rf_ga_metrics = []; }
+$rf_ga_connected = !empty($rf_settings['ga_connected']) && $rf_settings['ga_connected'] === '1' && !empty($rf_settings['ga_property']);
+$rf_ga_name = !empty($rf_settings['ga_property_name']) ? (string) $rf_settings['ga_property_name'] : (string) ($rf_settings['ga_property'] ?? '');
+$rf_has_ga_data = $rf_ga_connected && array_key_exists('sessions', $rf_ga_metrics);
+$rf_ga_users = $rf_has_ga_data ? (int) ($rf_ga_metrics['active_users'] ?? 0) : 0;
+$rf_ga_sessions = $rf_has_ga_data ? (int) ($rf_ga_metrics['sessions'] ?? 0) : 0;
+$rf_ga_views = $rf_has_ga_data ? (int) ($rf_ga_metrics['page_views'] ?? 0) : 0;
+$rf_ga_engagement = $rf_has_ga_data ? (float) ($rf_ga_metrics['engagement_rate'] ?? 0) : 0;
+$rf_ga_channels = ($rf_has_ga_data && !empty($rf_ga_metrics['channels']) && is_array($rf_ga_metrics['channels'])) ? $rf_ga_metrics['channels'] : [];
+$rf_ga_pages = ($rf_has_ga_data && !empty($rf_ga_metrics['pages']) && is_array($rf_ga_metrics['pages'])) ? $rf_ga_metrics['pages'] : [];
 $rf_fmt_num = function($n) {
     $n = (float) $n;
     if ($n >= 1000000) return round($n / 1000000, 1) . 'M';
@@ -139,6 +150,110 @@ $rf_fmt_num = function($n) {
             <canvas id="rf-performance-chart"></canvas>
         </div>
     </div>
+</div>
+
+<div class="rf-card rf-card-pad rf-mb-24">
+    <div class="rf-card-header">
+        <div>
+            <h3 class="rf-card-title">Audience &amp; Traffic</h3>
+            <p class="rf-card-sub">Google Analytics 4 · last 28 days<?php echo $rf_ga_name !== '' ? ' · ' . esc_html($rf_ga_name) : ''; ?>.</p>
+        </div>
+        <div class="rf-flex rf-items-center" style="gap:12px;flex-wrap:wrap;">
+            <?php if ($rf_has_ga_data) : ?>
+                <span class="rf-badge green">Live analytics</span>
+            <?php endif; ?>
+            <a class="rf-btn rf-btn-secondary rf-btn-sm" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>"><i data-lucide="settings"></i><span>Manage</span></a>
+        </div>
+    </div>
+
+    <?php if ($rf_has_ga_data) : ?>
+        <div class="rf-ga-stats">
+            <div class="rf-dash-stat">
+                <div class="rf-dash-stat-head"><span class="rf-dash-stat-icon"><i data-lucide="users"></i></span></div>
+                <div class="rf-dash-stat-value"><?php echo esc_html($rf_fmt_num($rf_ga_users)); ?></div>
+                <div class="rf-dash-stat-label">Active users · 28 days</div>
+            </div>
+            <div class="rf-dash-stat">
+                <div class="rf-dash-stat-head"><span class="rf-dash-stat-icon"><i data-lucide="activity"></i></span></div>
+                <div class="rf-dash-stat-value"><?php echo esc_html($rf_fmt_num($rf_ga_sessions)); ?></div>
+                <div class="rf-dash-stat-label">Sessions</div>
+            </div>
+            <div class="rf-dash-stat">
+                <div class="rf-dash-stat-head"><span class="rf-dash-stat-icon"><i data-lucide="file-text"></i></span></div>
+                <div class="rf-dash-stat-value"><?php echo esc_html($rf_fmt_num($rf_ga_views)); ?></div>
+                <div class="rf-dash-stat-label">Page views</div>
+            </div>
+            <div class="rf-dash-stat">
+                <div class="rf-dash-stat-head"><span class="rf-dash-stat-icon"><i data-lucide="percent"></i></span></div>
+                <div class="rf-dash-stat-value"><?php echo esc_html(number_format($rf_ga_engagement, 1)); ?>%</div>
+                <div class="rf-dash-stat-label">Engagement rate</div>
+            </div>
+        </div>
+
+        <div class="rf-split-equal" style="margin-top:20px;">
+            <div>
+                <div class="rf-card-header" style="margin-bottom:12px;">
+                    <div><h3 class="rf-card-title" style="font-size:14px;">Top pages</h3><p class="rf-card-sub">Most viewed pages in the period.</p></div>
+                </div>
+                <?php if (!empty($rf_ga_pages)) : ?>
+                    <div class="rf-table-wrap">
+                        <table class="rf-table" style="min-width:0;">
+                            <thead>
+                                <tr><th>Page</th><th>Views</th><th>Users</th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach (array_slice($rf_ga_pages, 0, 5) as $rf_page) :
+                                    $rf_page_title = (string) ($rf_page['title'] ?? '');
+                                    $rf_page_path = (string) ($rf_page['path'] ?? '');
+                                    if ($rf_page_title === '') { $rf_page_title = $rf_page_path; }
+                                ?>
+                                <tr>
+                                    <td class="rf-keyword-cell" style="max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="<?php echo esc_attr($rf_page_title); ?>"><?php echo esc_html($rf_page_title); ?></td>
+                                    <td><?php echo esc_html(number_format((float) ($rf_page['page_views'] ?? 0))); ?></td>
+                                    <td><?php echo esc_html(number_format((float) ($rf_page['active_users'] ?? 0))); ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else : ?>
+                    <p class="rf-card-sub">No page data for this period.</p>
+                <?php endif; ?>
+            </div>
+
+            <div>
+                <div class="rf-card-header" style="margin-bottom:12px;">
+                    <div><h3 class="rf-card-title" style="font-size:14px;">Traffic sources</h3><p class="rf-card-sub">Sessions by channel.</p></div>
+                </div>
+                <?php if (!empty($rf_ga_channels)) : ?>
+                    <?php $rf_ga_ch_max = 1; foreach ($rf_ga_channels as $rf_ga_ch) { $rf_ga_ch_max = max($rf_ga_ch_max, (int) ($rf_ga_ch['sessions'] ?? 0)); } ?>
+                    <div class="rf-ga-sources">
+                        <?php foreach (array_slice($rf_ga_channels, 0, 6) as $rf_ga_ch) :
+                            $rf_ga_ch_sessions = (int) ($rf_ga_ch['sessions'] ?? 0);
+                            $rf_ga_ch_width = max(2, (int) round(($rf_ga_ch_sessions / $rf_ga_ch_max) * 100));
+                        ?>
+                        <div class="rf-ga-source">
+                            <div class="rf-ga-source-top"><span><?php echo esc_html((string) ($rf_ga_ch['channel'] ?? 'Unknown')); ?></span><span><?php echo esc_html(number_format($rf_ga_ch_sessions)); ?> sessions</span></div>
+                            <div class="rf-ga-bar"><span style="width:<?php echo esc_attr($rf_ga_ch_width); ?>%;"></span></div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else : ?>
+                    <p class="rf-card-sub">No channel data for this period.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php elseif ($rf_ga_connected) : ?>
+        <div class="rf-notice info" style="margin-top:4px;">
+            <i data-lucide="info"></i>
+            <div>Google Analytics is connected but has not been synced yet. <a href="<?php echo esc_url(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">Sync analytics</a> to load traffic data.</div>
+        </div>
+    <?php else : ?>
+        <div class="rf-notice info" style="margin-top:4px;">
+            <i data-lucide="bar-chart-3"></i>
+            <div>Connect Google Analytics to see users, sessions, top pages, and traffic sources here. <a href="<?php echo esc_url(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">Connect Analytics</a></div>
+        </div>
+    <?php endif; ?>
 </div>
 
 <div class="rf-card rf-card-pad rf-mb-24">

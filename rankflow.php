@@ -21,6 +21,13 @@ define('RANKFLOW_PLUGIN_FILE', __FILE__);
 define('RANKFLOW_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RANKFLOW_PLUGIN_URL', plugin_dir_url(__FILE__));
 
+if (!defined('RANKFLOW_BACKEND_URL')) {
+    define('RANKFLOW_BACKEND_URL', 'http://localhost:8000');
+}
+if (!defined('RANKFLOW_API_KEY')) {
+    define('RANKFLOW_API_KEY', '3c4aac65cb7aec06377ece203e22b567af6df83097a060bfcb9498d4bcde21d4');
+}
+
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-admin.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-assets.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-global-meta.php';

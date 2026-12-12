@@ -8,12 +8,19 @@ $rf_defaults = [
     'default_country' => 'United States',
     'default_language' => 'English',
     'show_editor_sidebar' => '1',
-    'server_url' => 'http://127.0.0.1:8000',
+    'server_url' => defined('RANKFLOW_BACKEND_URL') ? RANKFLOW_BACKEND_URL : 'http://localhost:8000',
+    'api_key' => defined('RANKFLOW_API_KEY') ? RANKFLOW_API_KEY : '',
     'gsc_property' => '',
     'gsc_connected' => '0',
     'gsc_connected_at' => '',
     'gsc_last_sync' => '',
     'gsc_last_sync_status' => '',
+    'ga_property' => '',
+    'ga_property_name' => '',
+    'ga_connected' => '0',
+    'ga_connected_at' => '',
+    'ga_last_sync' => '',
+    'ga_last_sync_status' => '',
     'ai_provider' => 'Auto (Recommended)',
     'ai_tone' => 'Professional',
     'auto_internal_links' => '1',
@@ -51,8 +58,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['rankflow_settings_act
             $rf_active_tab = 'general';
         } elseif ($rf_action === 'save_api') {
             $rf_settings['server_url'] = esc_url_raw(trim((string) wp_unslash($_POST['server_url'] ?? '')));
+            $rf_settings['api_key'] = sanitize_text_field(wp_unslash($_POST['api_key'] ?? ''));
             update_option('rankflow_settings', $rf_settings, false);
-            $rf_notice = 'API settings saved.';
+            delete_transient('rankflow_backend_status');
+            delete_transient('rankflow_backend_sites');
+            delete_transient('rankflow_backend_ga_properties');
+            $rf_notice = 'API connection settings saved.';
             $rf_active_tab = 'api';
         } elseif ($rf_action === 'save_ai') {
             $rf_settings['ai_provider'] = sanitize_text_field(wp_unslash($_POST['ai_provider'] ?? $rf_settings['ai_provider']));
@@ -75,11 +86,120 @@ if (!in_array($rf_active_tab, $rf_allowed_tabs, true)) {
 }
 
 $rf_gsc_connected = ($rf_settings['gsc_connected'] === '1' && $rf_settings['gsc_property'] !== '');
+$rf_ga_connected = ($rf_settings['ga_connected'] === '1' && $rf_settings['ga_property'] !== '');
 $rf_gsc_status_label = $rf_gsc_connected ? 'Connected' : 'Not connected';
 $rf_gsc_status_class = $rf_gsc_connected ? 'green' : 'orange';
 $rf_site_host = wp_parse_url(home_url('/'), PHP_URL_HOST);
 $rf_property_host = $rf_settings['gsc_property'] ? wp_parse_url($rf_settings['gsc_property'], PHP_URL_HOST) : '';
 $rf_property_match = ($rf_property_host && $rf_site_host && strtolower($rf_property_host) === strtolower($rf_site_host));
+
+if (isset($_GET['rf_refresh'])) {
+    delete_transient('rankflow_backend_status');
+    delete_transient('rankflow_backend_sites');
+    delete_transient('rankflow_backend_ga_properties');
+}
+
+$rf_gsc = new RankFlow_GSC();
+$rf_backend_status = get_transient('rankflow_backend_status');
+if (!is_array($rf_backend_status)) {
+    $rf_status_res = $rf_gsc->auth_status($rf_settings);
+    $rf_backend_status = [
+        'ok' => !empty($rf_status_res['ok']),
+        'connected' => !empty($rf_status_res['connected']),
+        'error' => (string) ($rf_status_res['error'] ?? ''),
+    ];
+    set_transient('rankflow_backend_status', $rf_backend_status, 30);
+}
+$rf_backend_online = !empty($rf_backend_status['ok']);
+$rf_google_connected = !empty($rf_backend_status['connected']);
+$rf_backend_error = (string) ($rf_backend_status['error'] ?? '');
+$rf_google_tab_url = admin_url('admin.php?page=rankflow-settings&tab=google');
+$rf_return_url = add_query_arg(['rf_refresh' => '1', 'rf_google_connected' => '1'], $rf_google_tab_url);
+$rf_connect_url = $rf_gsc->connect_url($rf_settings, $rf_return_url);
+
+$rf_sites = [];
+$rf_sites_error = '';
+if ($rf_active_tab === 'google' && $rf_backend_online && $rf_google_connected) {
+    $rf_sites_cache = get_transient('rankflow_backend_sites');
+    if (!is_array($rf_sites_cache)) {
+        $rf_sites_res = $rf_gsc->sites($rf_settings);
+        $rf_sites_cache = [
+            'ok' => !empty($rf_sites_res['ok']),
+            'error' => (string) ($rf_sites_res['error'] ?? ''),
+            'sites' => is_array($rf_sites_res['sites'] ?? null) ? $rf_sites_res['sites'] : [],
+        ];
+        set_transient('rankflow_backend_sites', $rf_sites_cache, 60);
+    }
+    $rf_sites = is_array($rf_sites_cache['sites'] ?? null) ? $rf_sites_cache['sites'] : [];
+    $rf_sites_error = (string) ($rf_sites_cache['error'] ?? '');
+}
+
+$rf_ga_properties = [];
+$rf_ga_properties_error = '';
+if ($rf_active_tab === 'google' && $rf_backend_online && $rf_google_connected) {
+    $rf_ga_cache = get_transient('rankflow_backend_ga_properties');
+    if (!is_array($rf_ga_cache)) {
+        $rf_ga_res = $rf_gsc->analytics_properties($rf_settings);
+        $rf_ga_cache = [
+            'ok' => !empty($rf_ga_res['ok']),
+            'error' => (string) ($rf_ga_res['error'] ?? ''),
+            'properties' => is_array($rf_ga_res['properties'] ?? null) ? $rf_ga_res['properties'] : [],
+        ];
+        set_transient('rankflow_backend_ga_properties', $rf_ga_cache, 60);
+    }
+    $rf_ga_properties = is_array($rf_ga_cache['properties'] ?? null) ? $rf_ga_cache['properties'] : [];
+    $rf_ga_properties_error = (string) ($rf_ga_cache['error'] ?? '');
+}
+
+if (!$rf_gsc_connected && $rf_google_connected && isset($_GET['rf_google_connected']) && !empty($rf_sites)) {
+    $rf_auto_property = $rf_gsc->match_property($rf_sites, home_url('/'));
+    if ($rf_auto_property === '' && count($rf_sites) === 1) {
+        $rf_auto_property = (string) ($rf_sites[0]['url'] ?? '');
+    }
+    if ($rf_auto_property !== '') {
+        $rf_auto_result = $rf_gsc->sync_and_store($rf_auto_property, $rf_settings);
+        if (!empty($rf_auto_result['ok'])) {
+            $rf_settings = RankFlow_GSC::get_settings();
+            $rf_gsc_connected = ($rf_settings['gsc_connected'] === '1' && $rf_settings['gsc_property'] !== '');
+            $rf_gsc_status_label = $rf_gsc_connected ? 'Connected' : 'Not connected';
+            $rf_gsc_status_class = $rf_gsc_connected ? 'green' : 'orange';
+            $rf_property_host = $rf_settings['gsc_property'] ? wp_parse_url($rf_settings['gsc_property'], PHP_URL_HOST) : '';
+            $rf_property_match = ($rf_property_host && $rf_site_host && strtolower($rf_property_host) === strtolower($rf_site_host));
+            delete_transient('rankflow_backend_status');
+            $rf_notice = 'Google connected. Property "' . $rf_auto_property . '" synced successfully.';
+            $rf_notice_type = 'success';
+        }
+    }
+}
+
+if (!$rf_ga_connected && $rf_google_connected && isset($_GET['rf_google_connected']) && !empty($rf_ga_properties)) {
+    $rf_auto_ga = $rf_gsc->match_analytics_property($rf_ga_properties, home_url('/'));
+    if ($rf_auto_ga === '' && count($rf_ga_properties) === 1) {
+        $rf_auto_ga = (string) ($rf_ga_properties[0]['property'] ?? '');
+    }
+    if ($rf_auto_ga !== '') {
+        $rf_auto_ga_name = '';
+        foreach ($rf_ga_properties as $rf_ga_item) {
+            if ((string) ($rf_ga_item['property'] ?? '') === $rf_auto_ga) {
+                $rf_auto_ga_name = (string) ($rf_ga_item['display_name'] ?? '');
+                break;
+            }
+        }
+        $rf_auto_ga_result = $rf_gsc->sync_analytics_and_store($rf_auto_ga, $rf_auto_ga_name, $rf_settings);
+        if (!empty($rf_auto_ga_result['ok'])) {
+            $rf_settings = RankFlow_GSC::get_settings();
+            $rf_ga_connected = ($rf_settings['ga_connected'] === '1' && $rf_settings['ga_property'] !== '');
+            delete_transient('rankflow_backend_ga_properties');
+            if ($rf_notice === '') {
+                $rf_notice = 'Google Analytics connected' . ($rf_auto_ga_name !== '' ? ' ("' . $rf_auto_ga_name . '")' : '') . ' and traffic data synced.';
+                $rf_notice_type = 'success';
+            }
+        }
+    }
+}
+
+$rf_gsc_status_label = ($rf_google_connected || $rf_gsc_connected) ? 'Connected' : 'Not connected';
+$rf_gsc_status_class = ($rf_google_connected || $rf_gsc_connected) ? 'green' : 'orange';
 ?>
 <div class="rf-page-header">
     <div>
@@ -142,51 +262,116 @@ $rf_property_match = ($rf_property_host && $rf_site_host && strtolower($rf_prope
             <?php wp_nonce_field('rankflow_settings_save', 'rankflow_settings_nonce'); ?>
             <input type="hidden" name="rankflow_settings_action" value="save_api">
             <div class="rf-card-header" style="margin-bottom:0; padding-bottom:18px; border-bottom:1px solid #F0F1F5;">
-                <div><h3 class="rf-card-title">API Connection</h3><p class="rf-card-sub">Connect this plugin to the RankFlow central server.</p></div>
-                <span class="rf-badge <?php echo $rf_settings['server_url'] ? 'green' : 'orange'; ?>"><?php echo $rf_settings['server_url'] ? 'Configured' : 'Not connected'; ?></span>
+                <div><h3 class="rf-card-title">API Connection</h3><p class="rf-card-sub">Connect this plugin to your RankFlow backend server.</p></div>
+                <span class="rf-badge <?php echo $rf_backend_online ? 'green' : 'orange'; ?>"><?php echo $rf_backend_online ? 'Online' : 'Offline'; ?></span>
             </div>
             <div class="rf-setting-row">
-                <div><div class="rf-setting-label">RankFlow server URL</div><div class="rf-setting-desc">The base URL for your RankFlow API server (configured later).</div></div>
-                <div class="rf-setting-control"><input class="rf-input" type="url" name="server_url" value="<?php echo esc_attr($rf_settings['server_url'] ?: 'http://127.0.0.1:8000'); ?>" placeholder="http://127.0.0.1:8000" style="max-width:320px;"></div>
+                <div><div class="rf-setting-label">RankFlow backend URL</div><div class="rf-setting-desc">Base URL of the Django backend (default set by <code>RANKFLOW_BACKEND_URL</code>).</div></div>
+                <div class="rf-setting-control"><input class="rf-input" type="url" name="server_url" value="<?php echo esc_attr($rf_settings['server_url'] ?: 'http://localhost:8000'); ?>" placeholder="http://localhost:8000" style="max-width:320px;"></div>
             </div>
             <div class="rf-setting-row">
-                <div><div class="rf-setting-label">Connection status</div><div class="rf-setting-desc">Used by plugin features (GSC sync, future AI/audit endpoints).</div></div>
-                <div class="rf-setting-control"><button class="rf-btn rf-btn-secondary" type="submit">Save URL</button></div>
+                <div><div class="rf-setting-label">API key</div><div class="rf-setting-desc">Must match <code>RANKFLOW_API_KEY</code> in the backend <code>.env</code>.</div></div>
+                <div class="rf-setting-control"><input class="rf-input" type="password" name="api_key" value="<?php echo esc_attr($rf_settings['api_key']); ?>" placeholder="Enter backend API key" autocomplete="off" style="max-width:320px;"></div>
             </div>
+            <div class="rf-setting-row">
+                <div><div class="rf-setting-label">Backend status</div><div class="rf-setting-desc">Verifies the server URL and API key, then checks the Google connection.</div></div>
+                <div class="rf-setting-control" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <span class="rf-badge <?php echo $rf_backend_online ? 'green' : 'orange'; ?>"><?php echo $rf_backend_online ? ($rf_google_connected ? 'Google connected' : 'Google not connected') : 'Unreachable'; ?></span>
+                    <button class="rf-btn rf-btn-primary rf-btn-sm" type="submit"><i data-lucide="save"></i><span>Save connection</span></button>
+                    <a class="rf-btn rf-btn-secondary rf-btn-sm" href="<?php echo esc_url(add_query_arg('rf_refresh', '1', admin_url('admin.php?page=rankflow-settings&tab=api'))); ?>">Recheck</a>
+                </div>
+            </div>
+            <?php if (!$rf_backend_online && $rf_backend_error !== '') : ?>
+                <div class="rf-notice warn" style="margin-top:18px;">
+                    <i data-lucide="alert-triangle"></i>
+                    <div><?php echo esc_html($rf_backend_error); ?></div>
+                </div>
+            <?php endif; ?>
             <div class="rf-notice info" style="margin-top:18px;">
                 <i data-lucide="info"></i>
-                <div>Set this to your RankFlow Python backend (default <code>http://127.0.0.1:8000</code>). Start backend, then use Google Integrations &rarr; Sync Data.</div>
+                <div>Start the backend, keep its URL and API key in sync here, then open <strong>Google Integrations</strong> to connect a Search Console property.</div>
             </div>
         </form>
 
         <div class="rf-card rf-card-pad rf-settings-panel <?php echo $rf_active_tab === 'google' ? 'is-active' : ''; ?>" data-settings-panel="google">
             <div class="rf-card-header" style="margin-bottom:0; padding-bottom:18px; border-bottom:1px solid #F0F1F5;">
                 <div><h3 class="rf-card-title">Google Integrations</h3><p class="rf-card-sub">Connect Google services for live search and keyword data.</p></div>
-                <span class="rf-badge <?php echo esc_attr($rf_gsc_status_class); ?>"><?php echo esc_html($rf_gsc_status_label); ?></span>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <span class="rf-badge <?php echo esc_attr($rf_gsc_status_class); ?>"><?php echo esc_html($rf_gsc_status_label); ?></span>
+                    <?php if ($rf_google_connected) : ?>
+                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin:0;">
+                            <?php wp_nonce_field('rankflow_gsc_logout'); ?>
+                            <input type="hidden" name="action" value="rankflow_gsc_logout">
+                            <input type="hidden" name="redirect_to" value="<?php echo esc_attr($rf_google_tab_url); ?>">
+                            <button class="rf-btn rf-btn-secondary rf-btn-sm" type="submit"><i data-lucide="log-out"></i><span>Logout</span></button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <div class="rf-notice <?php echo $rf_backend_online ? ($rf_google_connected ? 'success' : 'info') : 'warn'; ?>" style="margin-top:18px;">
+                <i data-lucide="<?php echo $rf_backend_online ? ($rf_google_connected ? 'check-circle-2' : 'info') : 'alert-triangle'; ?>"></i>
+                <div>
+                    <?php if (!$rf_backend_online) : ?>
+                        Backend unreachable at <code><?php echo esc_html($rf_settings['server_url'] ?: 'http://localhost:8000'); ?></code>. Start the Django backend and confirm the API key in <strong>API Connection</strong>.
+                    <?php elseif (!$rf_google_connected) : ?>
+                        Backend online, but no Google account is linked yet. Authorize Google to load your Search Console properties.
+                    <?php else : ?>
+                        Backend online and Google account connected.
+                    <?php endif; ?>
+                    <a href="<?php echo esc_url(add_query_arg('rf_refresh', '1', admin_url('admin.php?page=rankflow-settings&tab=google'))); ?>" style="margin-left:6px;">Recheck</a>
+                </div>
             </div>
 
             <div class="rf-setting-row" style="align-items:flex-start;">
                 <div style="flex:1;min-width:240px;">
-                    <div class="rf-setting-label">Google Search Console</div>
-                    <div class="rf-setting-desc">Connect a Search Console property for this site. RankFlow syncs metrics via the RankFlow Python backend.</div>
+                    <div class="rf-setting-desc">Select the property to sync. Data is pulled live from the RankFlow backend.</div>
 
                     <?php if (!$rf_gsc_connected) : ?>
-                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:12px;max-width:520px;">
-                            <?php wp_nonce_field('rankflow_gsc_connect'); ?>
-                            <input type="hidden" name="action" value="rankflow_gsc_connect">
-                            <input type="hidden" name="redirect_to" value="<?php echo esc_attr(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
-                            <label class="rf-label" for="rf-gsc-property">Property URL</label>
-                            <input class="rf-input" id="rf-gsc-property" type="url" name="gsc_property" value="<?php echo esc_attr($rf_settings['gsc_property']); ?>" placeholder="<?php echo esc_attr(home_url('/')); ?>" required>
-                            <div class="rf-field-hint">Use the exact site property URL (for example <code><?php echo esc_html(home_url('/')); ?></code>).</div>
+                        <?php if ($rf_backend_online && $rf_google_connected) : ?>
+                            <?php if (!empty($rf_sites)) : ?>
+                                <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:12px;max-width:520px;">
+                                    <?php wp_nonce_field('rankflow_gsc_connect'); ?>
+                                    <input type="hidden" name="action" value="rankflow_gsc_connect">
+                                    <input type="hidden" name="redirect_to" value="<?php echo esc_attr($rf_google_tab_url); ?>">
+                                    <label class="rf-label" for="rf-gsc-property">Property</label>
+                                    <select class="rf-select rf-input" id="rf-gsc-property" name="gsc_property" required>
+                                        <option value="">Select a Search Console property…</option>
+                                        <?php foreach ($rf_sites as $rf_site) : ?>
+                                            <option value="<?php echo esc_attr($rf_site['url']); ?>" <?php selected($rf_settings['gsc_property'], $rf_site['url']); ?>><?php echo esc_html($rf_site['url']); ?><?php echo $rf_site['permission'] !== '' ? ' — ' . esc_html($rf_site['permission']) : ''; ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;">
+                                        <button class="rf-btn rf-btn-primary" type="submit"><i data-lucide="plug"></i><span>Connect &amp; Sync</span></button>
+                                        <a class="rf-btn rf-btn-secondary" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open GSC</a>
+                                    </div>
+                                </form>
+                            <?php else : ?>
+                                <div class="rf-notice warn" style="margin-top:12px;width:100%;">
+                                    <i data-lucide="alert-triangle"></i>
+                                    <div>
+                                        <?php if ($rf_sites_error !== '') : ?>
+                                            Could not load your Search Console properties: <?php echo esc_html($rf_sites_error); ?>
+                                        <?php else : ?>
+                                            No verified Search Console properties were found for the connected Google account. Add and verify your site in Search Console, then reload.
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;">
+                                    <a class="rf-btn rf-btn-secondary" href="<?php echo esc_url(add_query_arg('rf_refresh', '1', $rf_google_tab_url)); ?>"><i data-lucide="refresh-cw"></i><span>Reload properties</span></a>
+                                    <a class="rf-btn rf-btn-secondary" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open GSC</a>
+                                </div>
+                            <?php endif; ?>
+                        <?php else : ?>
                             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;">
-                                <a class="rf-btn rf-btn-secondary" href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer">Open GSC</a>
-                                <button class="rf-btn rf-btn-primary" type="submit"><i data-lucide="plug"></i><span>Connect</span></button>
+                                <a class="rf-btn rf-btn-primary" href="<?php echo esc_url($rf_connect_url); ?>"><i data-lucide="log-in"></i><span>Connect Google</span></a>
                             </div>
-                        </form>
+                            <div class="rf-field-hint">You'll be sent to Google to authorize, then returned here automatically and connected.</div>
+                        <?php endif; ?>
                     <?php else : ?>
                         <div style="margin-top:12px;max-width:520px;">
-                            <label class="rf-label">Property URL</label>
-                            <input class="rf-input" type="url" value="<?php echo esc_attr($rf_settings['gsc_property']); ?>" readonly>
+                            <label class="rf-label">Property</label>
+                            <input class="rf-input" type="text" value="<?php echo esc_attr($rf_settings['gsc_property']); ?>" readonly>
                             <div class="rf-field-hint">
                                 Connected<?php echo $rf_settings['gsc_connected_at'] ? ' on ' . esc_html(mysql2date('M j, Y H:i', $rf_settings['gsc_connected_at'])) : ''; ?>.
                                 <?php if ($rf_property_host && !$rf_property_match) : ?><span style="color:#C77700;">Property host does not match this site (<?php echo esc_html($rf_site_host); ?>).</span><?php endif; ?>
@@ -211,7 +396,7 @@ $rf_property_match = ($rf_property_host && $rf_site_host && strtolower($rf_prope
                 </div>
             </div>
             <?php if ($rf_gsc_connected) : ?>
-                <?php $rf_metrics = get_option('rankflow_gsc_metrics', []); $rf_has_metrics = is_array($rf_metrics) && !empty($rf_metrics['clicks']); ?>
+                <?php $rf_metrics = get_option('rankflow_gsc_metrics', []); $rf_has_metrics = is_array($rf_metrics) && array_key_exists('clicks', $rf_metrics); ?>
                 <div class="rf-notice <?php echo $rf_has_metrics ? 'success' : 'info'; ?>" style="margin-top:0;">
                     <i data-lucide="<?php echo $rf_has_metrics ? 'check-circle-2' : 'info'; ?>"></i>
                     <div>
@@ -221,22 +406,94 @@ $rf_property_match = ($rf_property_host && $rf_site_host && strtolower($rf_prope
                             Not synced yet.
                         <?php endif; ?>
                         <?php if ($rf_has_metrics) : ?>
-                            Metrics loaded (<?php echo esc_html((string) ($rf_metrics['source'] ?? 'local')); ?>). Dashboard/Reports now use this data.
+                            Metrics loaded (<?php echo esc_html((string) ($rf_metrics['source'] ?? 'local')); ?>). Dashboard now uses this live data.
                         <?php else : ?>
                             Click <strong>Sync Data</strong> to load metrics.
                         <?php endif; ?>
-                        <span class="rf-text-muted">Backend: <?php echo esc_html($rf_settings['server_url'] ?: 'http://127.0.0.1:8000'); ?></span>
+                        <span class="rf-text-muted">Backend: <?php echo esc_html($rf_settings['server_url'] ?: 'http://localhost:8000'); ?></span>
                     </div>
                 </div>
             <?php endif; ?>
 
+            <div style="margin-top:20px;padding-top:20px;border-top:1px solid #F0F1F5;">
+                <div class="rf-card-header" style="margin-bottom:0;padding-bottom:6px;">
+                    <div>
+                        <h3 class="rf-card-title" style="font-size:15px;">Google Analytics</h3>
+                        <p class="rf-card-sub">Live 28-day traffic: users, sessions, and top pages.</p>
+                    </div>
+                    <span class="rf-badge <?php echo $rf_ga_connected ? 'green' : 'orange'; ?>"><?php echo $rf_ga_connected ? 'Connected' : 'Not connected'; ?></span>
+                </div>
+
+                <?php if (!$rf_backend_online || !$rf_google_connected) : ?>
+                    <div class="rf-notice info" style="margin-top:6px;width:100%;">
+                        <i data-lucide="info"></i>
+                        <div>Connect your Google account above to load Google Analytics 4 properties.</div>
+                    </div>
+                <?php elseif ($rf_ga_connected) : ?>
+                    <div style="margin-top:6px;max-width:520px;">
+                        <label class="rf-label">Property</label>
+                        <input class="rf-input" type="text" value="<?php echo esc_attr($rf_settings['ga_property_name'] !== '' ? $rf_settings['ga_property_name'] : $rf_settings['ga_property']); ?>" readonly>
+                        <div class="rf-field-hint">
+                            <?php if (!empty($rf_settings['ga_last_sync'])) : ?>Last synced <?php echo esc_html(mysql2date('M j, Y H:i', $rf_settings['ga_last_sync'])); ?>.<?php else : ?>Not synced yet.<?php endif; ?>
+                        </div>
+                        <div class="rf-field-hint">Traffic stats are shown on the <a href="<?php echo esc_url(admin_url('admin.php?page=rankflow-dashboard')); ?>">Dashboard</a>.</div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                            <?php wp_nonce_field('rankflow_ga_sync'); ?>
+                            <input type="hidden" name="action" value="rankflow_ga_sync">
+                            <input type="hidden" name="redirect_to" value="<?php echo esc_attr(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
+                            <button class="rf-btn rf-btn-primary" type="submit"><i data-lucide="refresh-cw"></i><span>Sync Analytics</span></button>
+                        </form>
+                        <a class="rf-btn rf-btn-secondary" href="https://analytics.google.com" target="_blank" rel="noopener noreferrer">Open Analytics</a>
+                        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                            <?php wp_nonce_field('rankflow_ga_disconnect'); ?>
+                            <input type="hidden" name="action" value="rankflow_ga_disconnect">
+                            <input type="hidden" name="redirect_to" value="<?php echo esc_attr(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
+                            <button class="rf-btn rf-btn-secondary" type="submit">Disconnect</button>
+                        </form>
+                    </div>
+                <?php elseif (!empty($rf_ga_properties)) : ?>
+                    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:6px;max-width:520px;">
+                        <?php wp_nonce_field('rankflow_ga_connect'); ?>
+                        <input type="hidden" name="action" value="rankflow_ga_connect">
+                        <input type="hidden" name="redirect_to" value="<?php echo esc_attr(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
+                        <label class="rf-label" for="rf-ga-property">Property</label>
+                        <select class="rf-select rf-input" id="rf-ga-property" name="ga_property" required>
+                            <option value="">Select a Google Analytics 4 property…</option>
+                            <?php foreach ($rf_ga_properties as $rf_ga_prop) : ?>
+                                <option value="<?php echo esc_attr($rf_ga_prop['property']); ?>" <?php selected($rf_settings['ga_property'], $rf_ga_prop['property']); ?>><?php echo esc_html($rf_ga_prop['display_name']); ?><?php echo $rf_ga_prop['account'] !== '' ? ' — ' . esc_html($rf_ga_prop['account']) : ''; ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;">
+                            <button class="rf-btn rf-btn-primary" type="submit"><i data-lucide="line-chart"></i><span>Connect Analytics</span></button>
+                            <a class="rf-btn rf-btn-secondary" href="<?php echo esc_url(add_query_arg('rf_refresh', '1', $rf_google_tab_url)); ?>"><i data-lucide="refresh-cw"></i><span>Reload properties</span></a>
+                        </div>
+                    </form>
+                <?php else : ?>
+                    <div class="rf-notice warn" style="margin-top:6px;width:100%;">
+                        <i data-lucide="alert-triangle"></i>
+                        <div>
+                            <?php if ($rf_ga_properties_error !== '') : ?>
+                                Could not load Analytics properties: <?php echo esc_html($rf_ga_properties_error); ?>
+                            <?php else : ?>
+                                No Google Analytics 4 properties were found for the connected Google account. Make sure the account has access to a GA4 property, then reload.
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div style="margin-top:14px;">
+                        <a class="rf-btn rf-btn-secondary" href="<?php echo esc_url(add_query_arg('rf_refresh', '1', $rf_google_tab_url)); ?>"><i data-lucide="refresh-cw"></i><span>Reload properties</span></a>
+                    </div>
+                <?php endif; ?>
+            </div>
+
             <div class="rf-setting-row">
-                <div><div class="rf-setting-label">Google Ads API</div><div class="rf-setting-desc">Used for live keyword volume, CPC, and competition metrics via the RankFlow server.</div></div>
+                <div><div class="rf-setting-label">Google Ads API</div><div class="rf-setting-desc">Used for live keyword volume, CPC, and competition metrics via the RankFlow backend.</div></div>
                 <div class="rf-setting-control"><span class="rf-badge gray">Not configured</span></div>
             </div>
             <div class="rf-notice info" style="margin-top:18px;">
                 <i data-lucide="info"></i>
-                <div>Connect stores your GSC property locally. OAuth/data sync will be handled by the RankFlow backend when it is connected.</div>
+                <div>Google authorization and live data requests run on the backend. The plugin only stores the synced metrics and your property selection.</div>
             </div>
         </div>
 
