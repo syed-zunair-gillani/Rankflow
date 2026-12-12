@@ -9,14 +9,8 @@ $initials = strtoupper(substr($site_name, 0, 1));
     <div class="rf-header-left">
         <div class="rf-logo-mark">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <defs>
-                    <linearGradient id="rfLogoG" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#8B6FF2"/>
-                        <stop offset="100%" stop-color="#2684FF"/>
-                    </linearGradient>
-                </defs>
-                <path d="M4 18h3v-6H4v6zm6.5 0h3V6h-3v12zM17 18h3v-9h-3v9z" fill="url(#rfLogoG)"/>
-                <path d="M5 9l5-5 4 4 5-5" stroke="url(#rfLogoG)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 18h3v-6H4v6zm6.5 0h3V6h-3v12zM17 18h3v-9h-3v9z" fill="currentColor"/>
+                <path d="M5 9l5-5 4 4 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
         </div>
         <div class="rf-brand">

@@ -30,24 +30,57 @@ $rf_fmt_num = function($n) {
     return number_format((int) $n);
 };
 ?>
-<div class="rf-page-header">
-    <div>
-        <h1 class="rf-page-title">Dashboard <span class="rf-badge-demo"><i data-lucide="<?php echo $rf_has_live_gsc_data ? 'badge-check' : 'flask-conical'; ?>"></i> <?php echo esc_html($rf_data_label); ?></span></h1>
-        <p class="rf-page-sub">Welcome back. Here's your SEO performance overview for <strong><?php echo esc_html(get_bloginfo('name')); ?></strong>.</p>
+<div class="rf-dash-hero rf-mb-24">
+    <div class="rf-dash-hero-main">
+        <span class="rf-dash-hero-badge"><i data-lucide="<?php echo $rf_has_live_gsc_data ? 'badge-check' : 'flask-conical'; ?>"></i> <?php echo esc_html($rf_data_label); ?></span>
+        <h1 class="rf-dash-hero-title">Your SEO command center</h1>
+        <p class="rf-dash-hero-sub">Welcome back. Here's how <strong><?php echo esc_html(get_bloginfo('name')); ?></strong> is performing across search and what to do next.</p>
+        <div class="rf-dash-hero-actions">
+            <a class="rf-btn rf-btn-primary" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-content-optimizer')); ?>">
+                <i data-lucide="sparkles"></i><span>Optimize Content</span>
+            </a>
+            <a class="rf-btn rf-btn-secondary" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
+                <i data-lucide="<?php echo $rf_gsc_connected ? 'refresh-cw' : 'plug'; ?>"></i><span><?php echo $rf_gsc_connected ? 'GSC Settings' : 'Connect GSC'; ?></span>
+            </a>
+        </div>
     </div>
-    <div class="rf-page-actions">
-        <span class="rf-text-muted" style="font-size:12px;font-weight:600;"><?php echo $rf_gsc_connected ? ('GSC: ' . esc_html(wp_parse_url($rf_gsc_property, PHP_URL_HOST) ?: $rf_gsc_property)) : 'GSC: Not connected'; ?></span>
-        <a class="rf-btn rf-btn-secondary" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-settings&tab=google')); ?>">
-            <i data-lucide="<?php echo $rf_gsc_connected ? 'refresh-cw' : 'plug'; ?>"></i><span><?php echo $rf_gsc_connected ? 'GSC Settings' : 'Connect GSC'; ?></span>
-        </a>
-        <a class="rf-btn rf-btn-primary" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-content-optimizer')); ?>">
-            <i data-lucide="sparkles"></i><span>Optimize Content</span>
-        </a>
+    <div class="rf-dash-stats">
+        <div class="rf-dash-stat">
+            <div class="rf-dash-stat-head">
+                <span class="rf-dash-stat-icon"><i data-lucide="mouse-pointer-click"></i></span>
+                <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +12.4%</span>
+            </div>
+            <div class="rf-dash-stat-value"><?php echo esc_html($rf_fmt_num($rf_clicks)); ?></div>
+            <div class="rf-dash-stat-label">Clicks · 28 days</div>
+        </div>
+        <div class="rf-dash-stat">
+            <div class="rf-dash-stat-head">
+                <span class="rf-dash-stat-icon"><i data-lucide="eye"></i></span>
+                <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +8.2%</span>
+            </div>
+            <div class="rf-dash-stat-value"><?php echo esc_html($rf_fmt_num($rf_impressions)); ?></div>
+            <div class="rf-dash-stat-label">Impressions</div>
+        </div>
+        <div class="rf-dash-stat">
+            <div class="rf-dash-stat-head">
+                <span class="rf-dash-stat-icon"><i data-lucide="crosshair"></i></span>
+                <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +2.1</span>
+            </div>
+            <div class="rf-dash-stat-value"><?php echo esc_html(number_format((float)$rf_position, 1)); ?></div>
+            <div class="rf-dash-stat-label">Avg. Position</div>
+        </div>
+        <div class="rf-dash-stat">
+            <div class="rf-dash-stat-head">
+                <span class="rf-dash-stat-icon"><i data-lucide="percent"></i></span>
+                <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +0.6%</span>
+            </div>
+            <div class="rf-dash-stat-value"><?php echo esc_html(number_format((float)$rf_ctr, 1)); ?>%</div>
+            <div class="rf-dash-stat-label">Click-through rate</div>
+        </div>
     </div>
 </div>
 
-<!-- SEO Health + Summary -->
-<div class="rf-split">
+<div class="rf-dash-main rf-mb-24">
     <div class="rf-card rf-score-wrap">
         <div class="rf-gauge" aria-label="SEO score 92 out of 100">
             <div class="rf-gauge-inner">
@@ -60,104 +93,64 @@ $rf_fmt_num = function($n) {
             <p>RankFlow analyzed your pages and found a few opportunities to improve rankings. Fix the high-impact issues to push your score even higher.</p>
             <div class="rf-score-stats">
                 <div class="rf-score-stat"><div class="val">48</div><div class="lbl">Optimized pages</div></div>
-                <div class="rf-score-stat"><div class="val" style="color:#E24B4A;">7</div><div class="lbl">Issues found</div></div>
-                <div class="rf-score-stat"><div class="val" style="color:#1FAD66;">+18%</div><div class="lbl">Traffic growth</div></div>
+                <div class="rf-score-stat"><div class="val" style="color:#DC2626;">7</div><div class="lbl">Issues found</div></div>
+                <div class="rf-score-stat"><div class="val" style="color:#16A34A;">+18%</div><div class="lbl">Traffic growth</div></div>
             </div>
         </div>
     </div>
 
     <div class="rf-card rf-card-pad">
-        <div class="rf-card-header" style="margin-bottom:16px;">
+        <div class="rf-card-header">
             <div>
-                <h3 class="rf-card-title">Quick Actions</h3>
-                <p class="rf-card-sub">Jump into your most-used tools.</p>
+                <h3 class="rf-card-title">SEO Performance</h3>
+                <p class="rf-card-sub">Impressions and clicks over time. <span style="color:<?php echo $rf_gsc_connected ? '#1F7A45' : '#8A6A00'; ?>;font-weight:600;"><?php echo esc_html($rf_gsc_connected ? ('Google Search Console connected' . ($rf_gsc_last_sync ? ' (last sync requested ' . mysql2date('M j, Y H:i', $rf_gsc_last_sync) . ')' : '') . '. Live metrics will appear after server sync.') : 'Connect Google Search Console for live data.'); ?></span></p>
+            </div>
+            <div class="rf-flex rf-items-center" style="gap:16px; flex-wrap:wrap;">
+                <div class="rf-chart-legend">
+                    <span class="rf-legend-item"><span class="rf-legend-dot" style="background:#4F46E5;"></span>Impressions</span>
+                    <span class="rf-legend-item"><span class="rf-legend-dot" style="background:#2563EB;"></span>Clicks</span>
+                </div>
+                <select class="rf-select" id="rf-date-range" aria-label="Date range">
+                    <option value="7">Last 7 days</option>
+                    <option value="28" selected>Last 28 days</option>
+                    <option value="90">Last 3 months</option>
+                </select>
             </div>
         </div>
-        <div class="rf-quick-actions-grid">
-            <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-keyword-research')); ?>" style="padding:16px;">
-                <div class="rf-action-icon" style="background:#F0EDFF;color:#6545E8;"><i data-lucide="search"></i></div>
-                <div><div class="rf-action-title" style="font-size:14px;">Keyword Research</div><div class="rf-action-desc">Find ranking opportunities</div></div>
-            </a>
-            <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-content-optimizer')); ?>" style="padding:16px;">
-                <div class="rf-action-icon" style="background:#EAF2FF;color:#2684FF;"><i data-lucide="sparkles"></i></div>
-                <div><div class="rf-action-title" style="font-size:14px;">Optimize Content</div><div class="rf-action-desc">Improve pages with AI</div></div>
-            </a>
-            <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-seo-audit')); ?>" style="padding:16px;">
-                <div class="rf-action-icon" style="background:#FFF6E6;color:#D98A00;"><i data-lucide="activity"></i></div>
-                <div><div class="rf-action-title" style="font-size:14px;">Run SEO Audit</div><div class="rf-action-desc">Detect technical issues</div></div>
-            </a>
-            <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-internal-linking')); ?>" style="padding:16px;">
-                <div class="rf-action-icon" style="background:#EAF8F1;color:#1FAD66;"><i data-lucide="link-2"></i></div>
-                <div><div class="rf-action-title" style="font-size:14px;">Internal Linking</div><div class="rf-action-desc">Strengthen site structure</div></div>
-            </a>
+        <div class="rf-chart-wrap">
+            <canvas id="rf-performance-chart"></canvas>
         </div>
     </div>
 </div>
 
-<!-- Metrics -->
-<div class="rf-grid-4 rf-mt-24">
-    <div class="rf-card rf-metric-card">
-        <div class="rf-metric-top">
-            <div class="rf-metric-icon purple"><i data-lucide="mouse-pointer-click"></i></div>
-            <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +12.4%</span>
-        </div>
-        <div class="rf-metric-label">Total Clicks</div>
-        <div class="rf-metric-value"><?php echo esc_html($rf_fmt_num($rf_clicks)); ?></div>
-        <div class="rf-metric-meta">Last 28 days (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>)</div>
-    </div>
-    <div class="rf-card rf-metric-card">
-        <div class="rf-metric-top">
-            <div class="rf-metric-icon blue"><i data-lucide="eye"></i></div>
-            <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +8.2%</span>
-        </div>
-        <div class="rf-metric-label">Impressions</div>
-        <div class="rf-metric-value"><?php echo esc_html($rf_fmt_num($rf_impressions)); ?></div>
-        <div class="rf-metric-meta">Last 28 days (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>)</div>
-    </div>
-    <div class="rf-card rf-metric-card">
-        <div class="rf-metric-top">
-            <div class="rf-metric-icon green"><i data-lucide="crosshair"></i></div>
-            <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +2.1</span>
-        </div>
-        <div class="rf-metric-label">Average Position</div>
-        <div class="rf-metric-value"><?php echo esc_html(number_format((float)$rf_position, 1)); ?></div>
-        <div class="rf-metric-meta"><?php echo $rf_has_live_gsc_data ? 'Average Google position' : 'Improved from 16.3'; ?></div>
-    </div>
-    <div class="rf-card rf-metric-card">
-        <div class="rf-metric-top">
-            <div class="rf-metric-icon orange"><i data-lucide="percent"></i></div>
-            <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +0.6%</span>
-        </div>
-        <div class="rf-metric-label">CTR</div>
-        <div class="rf-metric-value"><?php echo esc_html(number_format((float)$rf_ctr, 1)); ?>%</div>
-        <div class="rf-metric-meta"><?php echo $rf_has_live_gsc_data ? 'Search CTR' : 'Above site average'; ?></div>
-    </div>
-</div>
-<!-- Performance Chart -->
-<div class="rf-card rf-card-pad rf-mt-24">
-    <div class="rf-card-header">
+<div class="rf-card rf-card-pad rf-mb-24">
+    <div class="rf-card-header" style="margin-bottom:16px;">
         <div>
-            <h3 class="rf-card-title">SEO Performance</h3>
-            <p class="rf-card-sub">Impressions and clicks over time. <span style="color:<?php echo $rf_gsc_connected ? '#1F7A45' : '#8A6A00'; ?>;font-weight:600;"><?php echo esc_html($rf_gsc_connected ? ('Google Search Console connected' . ($rf_gsc_last_sync ? ' (last sync requested ' . mysql2date('M j, Y H:i', $rf_gsc_last_sync) . ')' : '') . '. Live metrics will appear after server sync.') : 'Connect Google Search Console for live data.'); ?></span></p>
-        </div>
-        <div class="rf-flex rf-items-center" style="gap:16px; flex-wrap:wrap;">
-            <div class="rf-chart-legend">
-                <span class="rf-legend-item"><span class="rf-legend-dot" style="background:#6545E8;"></span>Impressions</span>
-                <span class="rf-legend-item"><span class="rf-legend-dot" style="background:#2684FF;"></span>Clicks</span>
-            </div>
-            <select class="rf-select" id="rf-date-range" aria-label="Date range">
-                <option value="7">Last 7 days</option>
-                <option value="28" selected>Last 28 days</option>
-                <option value="90">Last 3 months</option>
-            </select>
+            <h3 class="rf-card-title">Quick Actions</h3>
+            <p class="rf-card-sub">Jump into your most-used tools.</p>
         </div>
     </div>
-    <div class="rf-chart-wrap">
-        <canvas id="rf-performance-chart"></canvas>
+    <div class="rf-quick-actions">
+        <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-keyword-research')); ?>">
+            <div class="rf-action-icon" style="background:#EEF0FF;color:#4F46E5;"><i data-lucide="search"></i></div>
+            <div><div class="rf-action-title">Keyword Research</div><div class="rf-action-desc">Find ranking opportunities</div></div>
+        </a>
+        <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-content-optimizer')); ?>">
+            <div class="rf-action-icon" style="background:#EFF4FF;color:#2563EB;"><i data-lucide="sparkles"></i></div>
+            <div><div class="rf-action-title">Optimize Content</div><div class="rf-action-desc">Improve pages with AI</div></div>
+        </a>
+        <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-seo-audit')); ?>">
+            <div class="rf-action-icon" style="background:#FFF7ED;color:#D97706;"><i data-lucide="activity"></i></div>
+            <div><div class="rf-action-title">Run SEO Audit</div><div class="rf-action-desc">Detect technical issues</div></div>
+        </a>
+        <a class="rf-action-card" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-internal-linking')); ?>">
+            <div class="rf-action-icon" style="background:#F0FDF4;color:#16A34A;"><i data-lucide="link-2"></i></div>
+            <div><div class="rf-action-title">Internal Linking</div><div class="rf-action-desc">Strengthen site structure</div></div>
+        </a>
     </div>
 </div>
-<!-- Top Keywords + AI Insights -->
-<div class="rf-split rf-mt-24">
+
+<div class="rf-split rf-mb-24">
     <div class="rf-card rf-card-pad">
         <div class="rf-card-header">
             <div>
@@ -251,8 +244,7 @@ $rf_fmt_num = function($n) {
     </div>
 </div>
 
-<!-- SEO Tools -->
-<div class="rf-card rf-card-pad rf-mt-24">
+<div class="rf-card rf-card-pad">
     <div class="rf-card-header">
         <div>
             <h3 class="rf-card-title">SEO Tools</h3>
@@ -292,5 +284,3 @@ $rf_fmt_num = function($n) {
         </a>
     </div>
 </div>
-
-

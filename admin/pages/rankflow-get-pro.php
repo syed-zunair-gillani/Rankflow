@@ -11,7 +11,7 @@
         <h2>Smarter SEO. Better Rankings.</h2>
         <p>RankFlow Pro connects your WordPress site to the RankFlow AI engine for real keyword data, content optimization, audits, and actionable insights — all inside WordPress.</p>
     </div>
-    <a class="rf-btn rf-btn-primary" href="#" style="background:#fff;color:#6545E8;border-color:#fff;box-shadow:none;" onclick="return false;" data-demo-action="Purchase flow will be available at launch."><i data-lucide="zap"></i><span>Get Pro</span></a>
+    <a class="rf-btn rf-btn-primary" href="#" onclick="return false;" data-demo-action="Purchase flow will be available at launch."><i data-lucide="zap"></i><span>Get Pro</span></a>
 </div>
 
 <div class="rf-pricing-grid">
