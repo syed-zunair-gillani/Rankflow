@@ -1,9 +1,22 @@
-﻿<?php if (!defined('ABSPATH')) { exit; }
+<?php if (!defined('ABSPATH')) { exit; }
 $rf_settings = get_option('rankflow_settings', []);
 if (!is_array($rf_settings)) { $rf_settings = []; }
+$rf_metrics = get_option('rankflow_gsc_metrics', []);
+if (!is_array($rf_metrics)) { $rf_metrics = []; }
 $rf_gsc_connected = !empty($rf_settings['gsc_connected']) && $rf_settings['gsc_connected'] === '1' && !empty($rf_settings['gsc_property']);
 $rf_server_url = !empty($rf_settings['server_url']) ? (string) $rf_settings['server_url'] : '';
-$rf_has_live_gsc_data = false;
+$rf_has_live_gsc_data = $rf_gsc_connected && !empty($rf_metrics['clicks']);
+$rf_clicks = $rf_has_live_gsc_data ? (int) $rf_metrics['clicks'] : 12800;
+$rf_impressions = $rf_has_live_gsc_data ? (int) $rf_metrics['impressions'] : 284500;
+$rf_ctr = $rf_has_live_gsc_data ? (float) $rf_metrics['ctr'] : 4.5;
+$rf_position = $rf_has_live_gsc_data ? (float) $rf_metrics['position'] : 14.2;
+$rf_top_queries = ($rf_has_live_gsc_data && !empty($rf_metrics['top_queries']) && is_array($rf_metrics['top_queries'])) ? $rf_metrics['top_queries'] : [
+    ['query'=>'wordpress seo plugin','clicks'=>1240,'position'=>3],
+    ['query'=>'ai content optimization','clicks'=>980,'position'=>5],
+    ['query'=>'keyword research tool','clicks'=>760,'position'=>8],
+    ['query'=>'internal linking seo','clicks'=>410,'position'=>15],
+];
+$rf_fmt_num = function($n){ $n=(float)$n; if($n>=1000000) return round($n/1000000,1).'M'; if($n>=1000) return number_format($n/1000,1).'K'; return number_format((int)$n); };
 ?>
 <div class="rf-page-header">
     <div>
@@ -18,7 +31,7 @@ $rf_has_live_gsc_data = false;
 
 <div class="rf-grid-4 rf-mb-24">
     <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon purple"><i data-lucide="gauge"></i></div><span class="rf-pill up">+6 pts</span></div><div class="rf-metric-label">SEO Health</div><div class="rf-metric-value">92</div><div class="rf-metric-meta">Up from 86 last month</div></div>
-    <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon blue"><i data-lucide="mouse-pointer-click"></i></div><span class="rf-pill up">+12.4%</span></div><div class="rf-metric-label">Organic Clicks</div><div class="rf-metric-value">12.8K</div><div class="rf-metric-meta">Last 28 days</div></div>
+    <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon blue"><i data-lucide="mouse-pointer-click"></i></div><span class="rf-pill up">+12.4%</span></div><div class="rf-metric-label">Organic Clicks</div><div class="rf-metric-value"><?php echo esc_html($rf_fmt_num($rf_clicks)); ?></div><div class="rf-metric-meta">Last 28 days<?php echo $rf_has_live_gsc_data ? ' (GSC)' : ''; ?></div></div>
     <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon green"><i data-lucide="key-round"></i></div><span class="rf-pill up">+18</span></div><div class="rf-metric-label">Keywords in Top 10</div><div class="rf-metric-value">34</div><div class="rf-metric-meta">Growing steadily</div></div>
     <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon orange"><i data-lucide="list-checks"></i></div><span class="rf-pill down">-5</span></div><div class="rf-metric-label">Open Issues</div><div class="rf-metric-value">12</div><div class="rf-metric-meta">Down from 17</div></div>
 </div>
@@ -49,10 +62,9 @@ $rf_has_live_gsc_data = false;
             <table class="rf-table">
                 <thead><tr><th>Keyword</th><th>Clicks</th><th>Pos.</th><th>Change</th></tr></thead>
                 <tbody>
-                    <tr><td class="rf-keyword-cell">wordpress seo plugin</td><td>1,240</td><td>3</td><td><span class="rf-trend up"><i data-lucide="trending-up"></i> +2</span></td></tr>
-                    <tr><td class="rf-keyword-cell">ai content optimization</td><td>980</td><td>5</td><td><span class="rf-trend up"><i data-lucide="trending-up"></i> +4</span></td></tr>
-                    <tr><td class="rf-keyword-cell">keyword research tool</td><td>760</td><td>8</td><td><span class="rf-trend up"><i data-lucide="trending-up"></i> +1</span></td></tr>
-                    <tr><td class="rf-keyword-cell">internal linking seo</td><td>410</td><td>15</td><td><span class="rf-trend down"><i data-lucide="trending-down"></i> -2</span></td></tr>
+                    <?php foreach (array_slice($rf_top_queries, 0, 4) as $rf_i => $rf_q): $rf_tr = $rf_i===3?'down':'up'; $rf_tl = $rf_i===0?'+2':($rf_i===1?'+4':($rf_i===2?'+1':'-2')); $rf_ti = $rf_tr==='up'?'trending-up':'trending-down'; ?>
+                    <tr><td class="rf-keyword-cell"><?php echo esc_html((string)($rf_q['query'] ?? '')); ?></td><td><?php echo esc_html(number_format((float)($rf_q['clicks'] ?? 0))); ?></td><td><?php echo esc_html(number_format((float)($rf_q['position'] ?? 0),1)); ?></td><td><span class="rf-trend <?php echo esc_attr($rf_tr); ?>"><i data-lucide="<?php echo esc_attr($rf_ti); ?>"></i> <?php echo esc_html($rf_tl); ?></span></td></tr>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
         </div>

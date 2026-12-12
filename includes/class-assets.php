@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -6,6 +6,14 @@ if (!defined('ABSPATH')) {
 class RankFlow_Assets {
     public function init() {
         add_action('admin_enqueue_scripts', [$this, 'enqueue']);
+    }
+
+    private function asset_version($relative_path) {
+        $path = RANKFLOW_PLUGIN_DIR . $relative_path;
+        if (file_exists($path)) {
+            return (string) filemtime($path);
+        }
+        return RANKFLOW_VERSION;
     }
 
     public function enqueue($hook) {
@@ -24,7 +32,7 @@ class RankFlow_Assets {
             'rankflow-admin',
             RANKFLOW_PLUGIN_URL . 'admin/styles/rankflow-admin.css',
             [],
-            RANKFLOW_VERSION
+            $this->asset_version('admin/styles/rankflow-admin.css')
         );
 
         wp_enqueue_script(
@@ -47,16 +55,38 @@ class RankFlow_Assets {
             'rankflow-admin',
             RANKFLOW_PLUGIN_URL . 'admin/scripts/rankflow-admin.js',
             ['rankflow-lucide', 'rankflow-chartjs'],
-            RANKFLOW_VERSION,
+            $this->asset_version('admin/scripts/rankflow-admin.js'),
             true
         );
 
+        $settings = get_option('rankflow_settings', []);
+        $metrics = get_option('rankflow_gsc_metrics', []);
+        $gsc = null;
+        if (is_array($settings) && !empty($settings['gsc_connected']) && $settings['gsc_connected'] === '1' && is_array($metrics) && !empty($metrics['clicks'])) {
+            $gsc = [
+                'connected' => true,
+                'property' => $settings['gsc_property'] ?? '',
+                'lastSync' => $settings['gsc_last_sync'] ?? '',
+                'clicks' => (int) ($metrics['clicks'] ?? 0),
+                'impressions' => (int) ($metrics['impressions'] ?? 0),
+                'ctr' => (float) ($metrics['ctr'] ?? 0),
+                'position' => (float) ($metrics['position'] ?? 0),
+                'trend' => array_values(array_map(function($p){
+                    return [
+                        'date' => $p['date'] ?? '',
+                        'clicks' => (int) ($p['clicks'] ?? 0),
+                        'impressions' => (int) ($p['impressions'] ?? 0),
+                    ];
+                }, is_array($metrics['trend'] ?? null) ? $metrics['trend'] : [])),
+            ];
+        }
         wp_localize_script('rankflow-admin', 'rankflowData', [
             'version' => RANKFLOW_VERSION,
             'siteName' => get_bloginfo('name'),
             'siteUrl' => home_url(),
             'adminUrl' => admin_url(),
-            'isDemo' => true,
+            'isDemo' => !($gsc && !empty($gsc['connected'])),
+            'gsc' => $gsc,
         ]);
     }
 }

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -32,6 +32,7 @@ class RankFlow_Admin {
             'rankflow-schema-markup' => ['title' => 'Schema Markup', 'menu' => 'Schema Markup'],
             'rankflow-global-meta' => ['title' => 'Global Meta', 'menu' => 'Global Meta'],
             'rankflow-seo-reports' => ['title' => 'SEO Reports', 'menu' => 'SEO Reports'],
+            'rankflow-modules' => ['title' => 'Modules', 'menu' => 'Modules'],
             'rankflow-settings' => ['title' => 'Settings', 'menu' => 'Settings'],
             'rankflow-get-pro' => ['title' => 'Get Pro', 'menu' => 'Get Pro'],
         ];
@@ -101,6 +102,7 @@ class RankFlow_Admin {
             'rankflow-schema-markup' => ['label' => 'Schema Markup', 'icon' => 'braces'],
             'rankflow-global-meta' => ['label' => 'Global Meta', 'icon' => 'globe'],
             'rankflow-seo-reports' => ['label' => 'SEO Reports', 'icon' => 'bar-chart-3'],
+            'rankflow-modules' => ['label' => 'Modules', 'icon' => 'blocks'],
             'rankflow-settings' => ['label' => 'Settings', 'icon' => 'settings'],
             'rankflow-get-pro' => ['label' => 'Get Pro', 'icon' => 'zap'],
         ];

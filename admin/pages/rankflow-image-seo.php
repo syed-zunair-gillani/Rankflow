@@ -1,4 +1,4 @@
-﻿<?php if (!defined('ABSPATH')) { exit; }
+<?php if (!defined('ABSPATH')) { exit; }
 
 $rf_filter = isset($_GET['rf_img_filter']) ? sanitize_key(wp_unslash($_GET['rf_img_filter'])) : 'all';
 $allowed_filters = ['all', 'missing', 'optimized'];

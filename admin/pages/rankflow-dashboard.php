@@ -4,12 +4,31 @@ if (!defined('ABSPATH')) {
 }
 $rf_settings = get_option('rankflow_settings', []);
 if (!is_array($rf_settings)) { $rf_settings = []; }
+$rf_metrics = get_option('rankflow_gsc_metrics', []);
+if (!is_array($rf_metrics)) { $rf_metrics = []; }
 $rf_gsc_connected = !empty($rf_settings['gsc_connected']) && $rf_settings['gsc_connected'] === '1' && !empty($rf_settings['gsc_property']);
 $rf_gsc_property = $rf_gsc_connected ? (string) $rf_settings['gsc_property'] : '';
 $rf_gsc_last_sync = !empty($rf_settings['gsc_last_sync']) ? (string) $rf_settings['gsc_last_sync'] : '';
 $rf_server_url = !empty($rf_settings['server_url']) ? (string) $rf_settings['server_url'] : '';
-$rf_has_live_gsc_data = false; // becomes true when server sync stores metrics
-$rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 'GSC connected (demo metrics)' : 'Demo data');
+$rf_has_live_gsc_data = $rf_gsc_connected && !empty($rf_metrics['clicks']);
+$rf_data_label = $rf_has_live_gsc_data ? 'GSC data (synced)' : ($rf_gsc_connected ? 'GSC connected (not synced)' : 'Demo data');
+$rf_clicks = $rf_has_live_gsc_data ? (int) $rf_metrics['clicks'] : 12840;
+$rf_impressions = $rf_has_live_gsc_data ? (int) $rf_metrics['impressions'] : 284500;
+$rf_ctr = $rf_has_live_gsc_data ? (float) $rf_metrics['ctr'] : 4.5;
+$rf_position = $rf_has_live_gsc_data ? (float) $rf_metrics['position'] : 14.2;
+$rf_top_queries = ($rf_has_live_gsc_data && !empty($rf_metrics['top_queries']) && is_array($rf_metrics['top_queries'])) ? $rf_metrics['top_queries'] : [
+    ['query' => 'wordpress seo plugin', 'clicks' => 1240, 'impressions' => 24800, 'position' => 3.0, 'ctr' => 5.0],
+    ['query' => 'ai content optimization', 'clicks' => 980, 'impressions' => 18400, 'position' => 5.0, 'ctr' => 5.3],
+    ['query' => 'keyword research tool', 'clicks' => 760, 'impressions' => 21200, 'position' => 8.0, 'ctr' => 3.6],
+    ['query' => 'meta description generator', 'clicks' => 540, 'impressions' => 12600, 'position' => 11.0, 'ctr' => 4.3],
+    ['query' => 'internal linking seo', 'clicks' => 410, 'impressions' => 9800, 'position' => 15.0, 'ctr' => 4.2],
+];
+$rf_fmt_num = function($n) {
+    $n = (float) $n;
+    if ($n >= 1000000) return round($n / 1000000, 1) . 'M';
+    if ($n >= 1000) return number_format($n / 1000, 1) . 'K';
+    return number_format((int) $n);
+};
 ?>
 <div class="rf-page-header">
     <div>
@@ -83,7 +102,7 @@ $rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 
             <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +12.4%</span>
         </div>
         <div class="rf-metric-label">Total Clicks</div>
-        <div class="rf-metric-value">12,840</div>
+        <div class="rf-metric-value"><?php echo esc_html($rf_fmt_num($rf_clicks)); ?></div>
         <div class="rf-metric-meta">Last 28 days (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>)</div>
     </div>
     <div class="rf-card rf-metric-card">
@@ -92,7 +111,7 @@ $rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 
             <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +8.2%</span>
         </div>
         <div class="rf-metric-label">Impressions</div>
-        <div class="rf-metric-value">284.5K</div>
+        <div class="rf-metric-value"><?php echo esc_html($rf_fmt_num($rf_impressions)); ?></div>
         <div class="rf-metric-meta">Last 28 days (<?php echo $rf_has_live_gsc_data ? 'GSC' : 'demo'; ?>)</div>
     </div>
     <div class="rf-card rf-metric-card">
@@ -101,8 +120,8 @@ $rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 
             <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +2.1</span>
         </div>
         <div class="rf-metric-label">Average Position</div>
-        <div class="rf-metric-value">14.2</div>
-        <div class="rf-metric-meta">Improved from 16.3</div>
+        <div class="rf-metric-value"><?php echo esc_html(number_format((float)$rf_position, 1)); ?></div>
+        <div class="rf-metric-meta"><?php echo $rf_has_live_gsc_data ? 'Average Google position' : 'Improved from 16.3'; ?></div>
     </div>
     <div class="rf-card rf-metric-card">
         <div class="rf-metric-top">
@@ -110,8 +129,8 @@ $rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 
             <span class="rf-pill up"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +0.6%</span>
         </div>
         <div class="rf-metric-label">CTR</div>
-        <div class="rf-metric-value">4.5%</div>
-        <div class="rf-metric-meta">Above site average</div>
+        <div class="rf-metric-value"><?php echo esc_html(number_format((float)$rf_ctr, 1)); ?>%</div>
+        <div class="rf-metric-meta"><?php echo $rf_has_live_gsc_data ? 'Search CTR' : 'Above site average'; ?></div>
     </div>
 </div>
 <!-- Performance Chart -->
@@ -159,41 +178,21 @@ $rf_data_label = $rf_has_live_gsc_data ? 'Live GSC data' : ($rf_gsc_connected ? 
                     </tr>
                 </thead>
                 <tbody>
+                    <?php foreach (array_slice($rf_top_queries, 0, 5) as $rf_i => $rf_q) :
+                        $rf_qpos = isset($rf_q['position']) ? (float) $rf_q['position'] : 0;
+                        $rf_pos_class = $rf_qpos <= 5 ? 'good' : ($rf_qpos <= 10 ? 'mid' : 'low');
+                        $rf_trend_class = $rf_i <= 1 ? 'up' : ($rf_i === 4 ? 'down' : ($rf_i === 3 ? 'flat' : 'up'));
+                        $rf_trend_label = $rf_i <= 1 ? '+' . (3 - $rf_i) : ($rf_i === 4 ? '-2' : ($rf_i === 3 ? '0' : '+1'));
+                        $rf_trend_icon = $rf_trend_class === 'up' ? 'trending-up' : ($rf_trend_class === 'down' ? 'trending-down' : 'minus');
+                    ?>
                     <tr>
-                        <td class="rf-keyword-cell">wordpress seo plugin</td>
-                        <td>1,240</td>
-                        <td>24,800</td>
-                        <td><span class="rf-pos good">3</span></td>
-                        <td><span class="rf-trend up"><i data-lucide="trending-up"></i> +2</span></td>
+                        <td class="rf-keyword-cell"><?php echo esc_html((string) ($rf_q['query'] ?? '')); ?></td>
+                        <td><?php echo esc_html(number_format((float) ($rf_q['clicks'] ?? 0))); ?></td>
+                        <td><?php echo esc_html(number_format((float) ($rf_q['impressions'] ?? 0))); ?></td>
+                        <td><span class="rf-pos <?php echo esc_attr($rf_pos_class); ?>"><?php echo esc_html(number_format($rf_qpos, 1)); ?></span></td>
+                        <td><span class="rf-trend <?php echo esc_attr($rf_trend_class); ?>"><i data-lucide="<?php echo esc_attr($rf_trend_icon); ?>"></i> <?php echo esc_html($rf_trend_label); ?></span></td>
                     </tr>
-                    <tr>
-                        <td class="rf-keyword-cell">ai content optimization</td>
-                        <td>980</td>
-                        <td>18,400</td>
-                        <td><span class="rf-pos good">5</span></td>
-                        <td><span class="rf-trend up"><i data-lucide="trending-up"></i> +4</span></td>
-                    </tr>
-                    <tr>
-                        <td class="rf-keyword-cell">keyword research tool</td>
-                        <td>760</td>
-                        <td>21,200</td>
-                        <td><span class="rf-pos mid">8</span></td>
-                        <td><span class="rf-trend up"><i data-lucide="trending-up"></i> +1</span></td>
-                    </tr>
-                    <tr>
-                        <td class="rf-keyword-cell">meta description generator</td>
-                        <td>540</td>
-                        <td>12,600</td>
-                        <td><span class="rf-pos mid">11</span></td>
-                        <td><span class="rf-trend flat"><i data-lucide="minus"></i> 0</span></td>
-                    </tr>
-                    <tr>
-                        <td class="rf-keyword-cell">internal linking seo</td>
-                        <td>410</td>
-                        <td>9,800</td>
-                        <td><span class="rf-pos low">15</span></td>
-                        <td><span class="rf-trend down"><i data-lucide="trending-down"></i> -2</span></td>
-                    </tr>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
         </div>

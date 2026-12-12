@@ -106,9 +106,15 @@
     grad2.addColorStop(0, 'rgba(38,132,255,0.16)');
     grad2.addColorStop(1, 'rgba(38,132,255,0.0)');
 
+    var gsc = (window.rankflowData && window.rankflowData.gsc) ? window.rankflowData.gsc : null;
     var labels = ['Mar 10', 'Mar 17', 'Mar 24', 'Mar 31', 'Apr 7', 'Apr 14', 'Apr 21', 'Apr 28', 'May 5', 'May 12', 'May 19', 'May 26'];
     var impressions = [12400, 13200, 12800, 14500, 15900, 17200, 16800, 18400, 20100, 21500, 22800, 24650];
     var clicks = [620, 690, 640, 760, 840, 920, 890, 1010, 1120, 1210, 1290, 1384];
+    if (gsc && gsc.trend && gsc.trend.length) {
+      labels = gsc.trend.map(function(p){ var d = new Date(p.date + 'T00:00:00'); return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); });
+      impressions = gsc.trend.map(function(p){ return Number(p.impressions||0); });
+      clicks = gsc.trend.map(function(p){ return Number(p.clicks||0); });
+    }
 
     window.rfChart = new Chart(ctx, {
       type: 'line',

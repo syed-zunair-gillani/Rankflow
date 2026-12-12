@@ -1,4 +1,4 @@
-﻿<?php if (!defined('ABSPATH')) { exit; } ?>
+<?php if (!defined('ABSPATH')) { exit; } ?>
 <div class="rf-page-header">
     <div>
         <h1 class="rf-page-title">Content Optimizer <span class="rf-badge-demo"><i data-lucide="flask-conical"></i> Demo data</span></h1>

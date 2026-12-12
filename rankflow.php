@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Plugin Name: RankFlow – AI SEO Optimizer
  * Plugin URI: https://rankflow.ai
@@ -24,6 +24,9 @@ define('RANKFLOW_PLUGIN_URL', plugin_dir_url(__FILE__));
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-admin.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-assets.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-global-meta.php';
+require_once RANKFLOW_PLUGIN_DIR . 'includes/class-gsc.php';
+require_once RANKFLOW_PLUGIN_DIR . 'includes/class-modules.php';
+require_once RANKFLOW_PLUGIN_DIR . 'includes/class-llms-txt.php';
 
 function rankflow_init() {
     $admin = new RankFlow_Admin();
@@ -34,5 +37,14 @@ function rankflow_init() {
 
     $global_meta = new RankFlow_Global_Meta();
     $global_meta->init();
+
+    $gsc = new RankFlow_GSC();
+    $gsc->init();
+
+    $modules = new RankFlow_Modules();
+    $modules->init();
+
+    $llms_txt = new RankFlow_LLMS_Txt();
+    $llms_txt->init();
 }
 add_action('plugins_loaded', 'rankflow_init');
