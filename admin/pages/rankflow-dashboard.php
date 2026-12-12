@@ -81,22 +81,40 @@ $rf_fmt_num = function($n) {
 </div>
 
 <div class="rf-dash-main rf-mb-24">
-    <div class="rf-card rf-score-wrap">
-        <div class="rf-gauge" aria-label="SEO score 92 out of 100">
-            <div class="rf-gauge-inner">
-                <div class="rf-gauge-value">92<span>/100</span></div>
-                <div class="rf-gauge-label">SEO Score</div>
+    <div class="rf-card rf-score-card">
+        <div class="rf-score-top">
+            <div class="rf-gauge" aria-label="SEO score 92 out of 100">
+                <div class="rf-gauge-inner">
+                    <div class="rf-gauge-value">92<span>/100</span></div>
+                    <div class="rf-gauge-label">SEO Score</div>
+                </div>
+            </div>
+            <div class="rf-score-head">
+                <span class="rf-score-status"><i data-lucide="check-circle-2"></i> Great shape</span>
+                <h3>Your site is in great shape</h3>
+                <p>RankFlow analyzed your pages and found a few quick wins. Fix the high-impact issues to push your score even higher.</p>
             </div>
         </div>
-        <div class="rf-score-info">
-            <h3>Your site is in great shape</h3>
-            <p>RankFlow analyzed your pages and found a few opportunities to improve rankings. Fix the high-impact issues to push your score even higher.</p>
-            <div class="rf-score-stats">
-                <div class="rf-score-stat"><div class="val">48</div><div class="lbl">Optimized pages</div></div>
-                <div class="rf-score-stat"><div class="val" style="color:#DC2626;">7</div><div class="lbl">Issues found</div></div>
-                <div class="rf-score-stat"><div class="val" style="color:#16A34A;">+18%</div><div class="lbl">Traffic growth</div></div>
+        <div class="rf-score-stats">
+            <div class="rf-score-stat">
+                <span class="rf-score-stat-icon"><i data-lucide="file-check-2"></i></span>
+                <div class="val">48</div>
+                <div class="lbl">Optimized pages</div>
+            </div>
+            <div class="rf-score-stat is-issue">
+                <span class="rf-score-stat-icon"><i data-lucide="alert-triangle"></i></span>
+                <div class="val">7</div>
+                <div class="lbl">Issues found</div>
+            </div>
+            <div class="rf-score-stat is-up">
+                <span class="rf-score-stat-icon"><i data-lucide="trending-up"></i></span>
+                <div class="val">+18%</div>
+                <div class="lbl">Traffic growth</div>
             </div>
         </div>
+        <a class="rf-btn rf-btn-secondary rf-btn-block rf-score-cta" href="<?php echo esc_url(admin_url('admin.php?page=rankflow-seo-audit')); ?>">
+            <i data-lucide="list-checks"></i><span>Review 7 issues</span>
+        </a>
     </div>
 
     <div class="rf-card rf-card-pad">
