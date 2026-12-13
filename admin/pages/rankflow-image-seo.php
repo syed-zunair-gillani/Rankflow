@@ -71,6 +71,10 @@ $rf_filter_url = function ($filter) use ($rf_base_url) {
     </div>
 </div>
 
+<?php if (isset($_GET['rf_img_saved'])) : ?>
+<div class="rf-notice success rf-mb-24"><i data-lucide="check-circle"></i><span>ALT text updated successfully.</span></div>
+<?php endif; ?>
+
 <div class="rf-grid-4 rf-mb-24">
     <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon blue"><i data-lucide="images"></i></div></div><div class="rf-metric-label">Total Images</div><div class="rf-metric-value"><?php echo esc_html(number_format_i18n($rf_total_images)); ?></div><div class="rf-metric-meta">In media library</div></div>
     <div class="rf-card rf-metric-card"><div class="rf-metric-top"><div class="rf-metric-icon red"><i data-lucide="image-off"></i></div></div><div class="rf-metric-label">Missing ALT Text</div><div class="rf-metric-value"><?php echo esc_html(number_format_i18n($rf_missing_images)); ?></div><div class="rf-metric-meta">Needs attention</div></div>
@@ -138,11 +142,7 @@ $rf_filter_url = function ($filter) use ($rf_base_url) {
                             <?php endif; ?>
                         </td>
                         <td>
-                            <?php if ($rf_has_alt) : ?>
-                                <span class="rf-badge green">Optimized</span>
-                            <?php else : ?>
-                                <button class="rf-btn rf-btn-secondary rf-btn-sm" type="button" data-demo-action="Will apply to media library when connected.">Apply</button>
-                            <?php endif; ?>
+                            <button class="rf-btn rf-btn-secondary rf-btn-sm" type="button" data-alt-open data-alt-id="<?php echo esc_attr($rf_image_id); ?>" data-alt-filename="<?php echo esc_attr($rf_filename); ?>" data-alt-value="<?php echo esc_attr($rf_alt); ?>"><i data-lucide="pencil"></i><span>Update</span></button>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -165,6 +165,34 @@ $rf_filter_url = function ($filter) use ($rf_base_url) {
             Page <?php echo esc_html(number_format_i18n($rf_paged)); ?> of <?php echo esc_html(number_format_i18n($rf_total_pages)); ?>
         </div>
         <div class="rf-pagination-muted">Pagination will be added next.</div>
+    </div>
+</div>
+
+<div class="rf-modal-overlay" id="rf-alt-modal">
+    <div class="rf-modal" role="dialog" aria-modal="true" aria-label="Update ALT text">
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="rf-alt-form">
+            <?php wp_nonce_field('rankflow_update_image_alt'); ?>
+            <input type="hidden" name="action" value="rankflow_update_image_alt">
+            <input type="hidden" name="attachment_id" id="rf-alt-id" value="">
+            <div class="rf-modal-header">
+                <div>
+                    <div class="rf-modal-title">Update ALT text</div>
+                    <div class="rf-modal-sub" id="rf-alt-filename">Describe the image for search engines and screen readers.</div>
+                </div>
+                <button class="rf-modal-close" type="button" data-alt-close aria-label="Close"><i data-lucide="x"></i></button>
+            </div>
+            <div class="rf-modal-body">
+                <div class="rf-field" style="margin-bottom:0;">
+                    <label class="rf-label" for="rf-alt-text">ALT text</label>
+                    <textarea class="rf-textarea" id="rf-alt-text" name="alt_text" rows="4" placeholder="Describe what is shown in the image..."></textarea>
+                    <div class="rf-field-hint">Keep it concise and descriptive. Leave empty to clear the ALT text.</div>
+                </div>
+            </div>
+            <div class="rf-modal-footer">
+                <button class="rf-btn rf-btn-secondary" type="button" data-alt-ai><i data-lucide="sparkles"></i><span>AI optimized</span></button>
+                <button class="rf-btn rf-btn-primary" type="submit"><i data-lucide="check"></i><span>Update</span></button>
+            </div>
+        </form>
     </div>
 </div>
 

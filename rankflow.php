@@ -34,6 +34,7 @@ require_once RANKFLOW_PLUGIN_DIR . 'includes/class-global-meta.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-gsc.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-modules.php';
 require_once RANKFLOW_PLUGIN_DIR . 'includes/class-llms-txt.php';
+require_once RANKFLOW_PLUGIN_DIR . 'includes/class-cannibalization.php';
 
 function rankflow_init() {
     $admin = new RankFlow_Admin();
@@ -53,5 +54,8 @@ function rankflow_init() {
 
     $llms_txt = new RankFlow_LLMS_Txt();
     $llms_txt->init();
+
+    $cannibalization = new RankFlow_Cannibalization();
+    $cannibalization->init();
 }
 add_action('plugins_loaded', 'rankflow_init');

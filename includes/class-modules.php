@@ -105,6 +105,13 @@ class RankFlow_Modules {
                 'group' => 'seo',
                 'enabled' => '1',
             ],
+            'robots' => [
+                'label' => 'Robots.txt',
+                'desc' => 'Serve and manage a custom robots.txt file for crawlers.',
+                'icon' => 'bot',
+                'group' => 'seo',
+                'enabled' => '1',
+            ],
             'video-sitemap' => [
                 'label' => 'Video Sitemap',
                 'desc' => 'Include video content in a dedicated XML sitemap.',

@@ -107,6 +107,7 @@ class RankFlow_Assets {
             'siteName' => get_bloginfo('name'),
             'siteUrl' => home_url(),
             'adminUrl' => admin_url(),
+            'ajaxUrl' => admin_url('admin-ajax.php'),
             'isDemo' => !($gsc && !empty($gsc['connected'])),
             'gsc' => $gsc,
             'ga' => $ga,
